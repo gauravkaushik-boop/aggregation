@@ -6,9 +6,15 @@ export async function aggregateAAData() {
     axios.get("http://localhost:3000/internal/analytics"),
     axios.get("http://localhost:3000/internal/document?size=10")
   ]);
+  
+  const size = Buffer.byteLength(JSON.stringify(document.data));
+  console.log("Axios received size (MB) of document:", size / 1024 / 1024);
 
-    const size = Buffer.byteLength(JSON.stringify(document.data));
-    console.log("Axios received size (MB) of document:", size / 1024 / 1024);
+  const size1 = Buffer.byteLength(JSON.stringify(statement.data));
+  console.log("Axios received size (MB) of statement:", size1 / 1024 / 1024);
+
+  const size2 = Buffer.byteLength(JSON.stringify(analytics.data));
+  console.log("Axios received size (MB) of analytics:", size2 / 1024 / 1024);
 
   return {
     statement: statement.data,

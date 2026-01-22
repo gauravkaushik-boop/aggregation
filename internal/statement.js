@@ -4,7 +4,7 @@ import { randomUUID } from 'crypto';
 const router = express.Router();
 
 router.get("/statement",(req,res)=>{
-    const transactionCount = 5000;
+    const transactionCount = 500000;
 
     const transactions = Array.from({ length: transactionCount }, () => ({
         id: randomUUID(),
