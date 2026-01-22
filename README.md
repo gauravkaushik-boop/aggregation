@@ -1,331 +1,203 @@
-# Backend Service Aggregation – Investigation Report
+# Large JSON Aggregation – Failure Reproduction README
 
 ## Overview
 
-This document captures the **investigation phase** of a backend aggregation service that combines responses from three internal APIs:
+This repository intentionally demonstrates **failure modes when aggregating very large JSON responses** in a Node.js + Express backend and consuming them from different clients (curl, browser, React UI).
 
-1. **Statement API** – returns transaction-level data
-2. **Analytics API** – returns derived insights
-3. **Document API** – returns a PDF document
+The goal of this phase is **not to solve** the problem, but to:
 
-The aggregation service exposes a public API:
-
-```
-GET /aa/aggregated-response
-```
-
-which fetches data from all three internal APIs and returns a **single aggregated response**.
+* reproduce real production‑like issues
+* collect logs and screenshots
+* understand where and why failures occur
 
 ---
 
-## System Under Test
+## System Setup
 
-### Architecture (during investigation)
+### Backend
 
-```
-Client
-  ↓
-Aggregation Service (Node.js + Express)
-  ├── /internal/statement
-  ├── /internal/analytics
-  └── /internal/document (PDF → Base64 → JSON)
-```
+* Node.js + Express
+* Three internal APIs:
 
-The aggregated response embeds:
+  * `/internal/statement` – large transaction list
+  * `/internal/analytics` – summary analytics
+  * `/internal/document` – simulated PDF (base64 in JSON)
+* One public API:
 
-* Large transaction arrays
-* Analytics data
-* Base64-encoded PDF document inside JSON
+  * `/aa/aggregated-response`
 
----
+The aggregation endpoint **buffers all internal responses fully in memory** and returns a single JSON payload via `res.json()`.
 
-## Experiments Performed
+### Frontend
 
-The system was tested under increasing payload sizes and with different clients:
+* React (Vite)
+* UI allows changing:
+
+  * statementCount
+  * analyticsMonths
+  * documentSizeMb
+* Displays:
+
+  * raw JSON
+  * embedded PDF preview
+
+### Clients Tested
 
 * curl
+* Browser (Chrome)
+* React UI
 * Postman
-* Axios (Node.js)
-* Browser
-
-Document size and transaction count were progressively increased to observe system behavior.
 
 ---
 
-## Observed Failures
+## Test Parameters & Observed Failures
 
-### 1. Postman Failure – Maximum Response Size Reached
+### Test Case 1 – Moderate Payload
 
-**Observed Error:**
+**Parameters**
 
-```
-Error: Maximum response size reached
-```
+* documentSizeMb = 100
+* statementCount ≈ 100k
 
-**When it happens:**
+**Observed**
 
-* Aggregated response ~50–70 MB
-
-**Why it happens:**
-
-* Postman buffers the entire response in memory
-* It enforces a client-side safety limit to avoid crashing
-* JSON parsing and rendering further increase memory usage
-
-**Key Insight:**
-
-> Postman fails early due to client-side buffering limits, even when the server successfully sends data.
-
----
-
-### 2. Axios Failure – Maximum Content Length
-
-**Observed Error:**
-
-```
-Error: maximum response size reached
-```
-
-**When it happens:**
-
-* Default Axios configuration
-* Responses > ~10 MB
-
-**Why it happens:**
-
-* Axios buffers the full response in memory
-* It enforces `maxContentLength` and `maxBodyLength` limits by default
-
-**Key Insight:**
-
-> Axios failure is deterministic and library-enforced, independent of server health.
-
----
-
-### 3. curl Success – Misleading Signal
-
-**Observed Behavior:**
-
-* curl successfully downloads 400–500 MB responses
-
-**Why it behaves differently:**
-
-* curl streams data directly to disk
-* No JSON parsing
-* No in-memory buffering
-
-**Key Insight:**
-
-> curl success does **not** imply the API is safe for production clients.
-
----
-
-### 4. Browser Failure – Hang or Crash
-
-**Observed Behavior:**
-
-* Tab freezes
 * Browser becomes unresponsive
-* Sometimes crashes
+* React UI freezes
+* High memory usage on client
 
-**Why it happens:**
-
-* Browser buffers response
-* `JSON.parse()` happens in-memory
-* Rendering and DevTools inspection amplify memory usage
+**Screenshot**
+![Browser Unresponsive](Screenshot from 2026-01-23 01-53-50.png)
 
 ---
 
-### 5. Server-Side Failure – V8 String Length Limit
+### Test Case 2 – Large Document Payload
 
-**Observed Error:**
+**Parameters**
 
-```
-Cannot create a string longer than 0x1fffffe8 characters
-```
+* documentSizeMb = 400
+* statementCount ≈ 100k
 
-**When it happens:**
+**Observed**
 
-* Large document sizes (300–400 MB binary)
-* During `Buffer.toString("base64")`
+* Backend throws:
 
-**Why it happens:**
+  ```
+  Error: Cannot create a string longer than 0x1fffffe8 characters
+  ```
+* Request fails with HTTP 500
 
-* V8 enforces a hard maximum string length (~512 million characters)
-* Base64 expansion + UTF-16 encoding quickly exceeds this limit
-* This limit is **not configurable**
-
-**Key Insight:**
-
-> The process fails deterministically inside the JavaScript runtime, regardless of available heap or client behavior.
-
-**Observed Error:**
-
-```
-Cannot create a string longer than 0x1fffffe8 characters
-```
-
-**When it happens:**
-
-* Very large PDF sizes
-* During `Buffer.toString("base64")`
-
-**Why it happens:**
-
-* V8 has a **hard maximum string length** (~512 million characters)
-* This limit is non-configurable
-
-**Key Insight:**
-
-> JavaScript cannot represent arbitrarily large Base64 strings, regardless of available memory.
+**Screenshot**
+![V8 String Limit Error](Screenshot from 2026-01-23 01-54-39.png)
 
 ---
 
-### 6. Server-Side Failure – Heap Out of Memory (OOM)
+### Test Case 3 – Very Large Statement Payload
 
-**Observed Error:**
+**Parameters**
 
-```
-FATAL ERROR: Ineffective mark-compacts near heap limit
-Allocation failed - JavaScript heap out of memory
-```
+* statementCount = 1,000,000 (1000k)
+* documentSizeMb = 50
 
-**Observed GC Logs:**
+**Observed**
 
-```
-Scavenge ... allocation failure
-```
+* Browser tab becomes unresponsive
+* React UI shows "Page Unresponsive" dialog
 
-**When it happens:**
-
-* Large document sizes (~300–400 MB)
-* Even with transaction data disabled
-
-**Why it happens:**
-
-* Multiple in-memory copies are created:
-
-  * Binary buffer
-  * Base64 string
-  * UTF-16 JS string
-  * JSON serialization copy
-* Garbage collector cannot reclaim memory fast enough
-
-**Key Insight:**
-
-> The server crashes **before the response is sent**, making the failure unrecoverable.
+**Screenshot**
+![Page Unresponsive](Screenshot from 2026-01-23 01-51-23.png)
 
 ---
 
-## Memory Amplification Analysis
+### Test Case 4 – Extreme Statement Payload
 
-A single large PDF triggers multiple copies in memory:
+**Parameters**
+
+* statementCount = 10,000,000 (10000k)
+* documentSizeMb = 50
+
+**Observed (Backend)**
+
+* Immediate failure during `JSON.stringify`
+* Error:
+
+  ```
+  RangeError: Invalid string length
+  ```
+* Heap usage spikes close to Node.js limit
+
+**Screenshot**
+![Invalid String Length](Screenshot from 2026-01-23 01-57-36.png)
+
+---
+
+## Server‑Side Memory Observations
+
+The aggregation endpoint logs heap and process memory at multiple stages:
+
+* Before internal API calls
+* After each internal API response
+* Before `res.json()`
+* On error
+
+### Key Metrics Observed
+
+| Metric   | Meaning              | Observation                   |
+| -------- | -------------------- | ----------------------------- |
+| heapUsed | JS objects in memory | Grows linearly with JSON size |
+| external | Buffers / base64     | Spikes with PDF size          |
+| rss      | Total process memory | Exceeds 2GB before crash      |
+
+Example log excerpt:
 
 ```
-Binary PDF (350 MB)
-→ Base64 (+33%) ≈ 466 MB
-→ UTF-16 JS string ≈ 932 MB
-→ JSON.stringify copy ≈ 932 MB
-→ Express / socket buffers
+[ERROR STATE]
+{
+  rssMB: 2406.69,
+  heapTotalMB: 1899.18,
+  heapUsedMB: 1808.87,
+  externalMB: 3.47
+}
 ```
 
-**Peak memory usage:** > 2–3 GB
+---
 
-This exceeds Node.js default heap limits and leads to fatal crashes.
+## Client‑Side Behavior Comparison
+
+| Client   | Behavior                                         |
+| -------- | ------------------------------------------------ |
+| curl     | Successfully downloads large responses           |
+| Browser  | Freezes / crashes at ~100MB                      |
+| React UI | Page unresponsive, render failure                |
+| Postman  | Fails early with "Maximum response size reached" |
+
+This demonstrates that **API behavior is highly client‑dependent**.
 
 ---
 
-## Client-Dependent Behavior Matrix
+## Key Findings (No Solutions Yet)
 
-| Client             | Behavior                                          |
-| ------------------ | ------------------------------------------------- |
-| Postman            | Fails early (response size / protocol validation) |
-| Axios              | Fails at ~10 MB (default limits)                  |
-| Browser            | Freezes or crashes                                |
-| curl               | Streams successfully                              |
-
-**Conclusion:**
-
-> The same API behaves differently depending on the consumer, proving the response contract is unsafe.
-
-| Client             | Behavior                          |
-| ------------------ | --------------------------------- |
-| Postman            | Fails early (response size limit) |
-| Axios              | Fails at ~10 MB (default limits)  |
-| Browser            | Freezes or crashes                |
-| curl               | Streams successfully              |
-
-**Conclusion:**
-
-> API behavior is **client-dependent** and therefore unreliable.
+* Aggregating large JSON payloads causes **full buffering in memory**
+* Base64‑encoded binary data dramatically increases memory usage
+* JavaScript has a **hard string length limit (~512MB)** enforced by V8
+* Even when memory is available, serialization can fail
+* Browser clients are far less tolerant than curl
 
 ---
 
-## Key Investigation Conclusions
+## Why This Matches Production Issues
 
-1. There is **no single crash size**. Failures depend on:
+* Failures are **data‑dependent**, not deterministic
+* Behavior varies across clients
+* Errors appear intermittently depending on payload size, GC timing, and client
 
-   * Client implementation
-   * Available memory
-   * Garbage collection timing
-   * Network speed
-   * Concurrency
-
-2. Increasing limits (heap size, Axios limits) only **delays failure**.
-
-3. Some limits are **absolute**:
-
-   * V8 string length
-   * JSON serialization behavior
-
-4. The server can crash **during response construction**, not just delivery.
-
-5. curl success is **misleading** and does not represent production safety.
+This explains why similar issues were observed only under high load or large document scenarios in production‑like environments.
 
 ---
 
-## Additional Insight: Where the Limits Exist
+## Purpose of This README
 
-| Layer                | Approx Limit  | Configurable |
-| -------------------- | ------------- | ------------ |
-| V8 string length     | ~512 MB chars | No           |
-| Node.js heap         | ~1.5–2 GB     | Yes          |
-| Express `res.json()` | None          | N/A          |
-| Axios                | ~10 MB        | Yes          |
-| Browser              | ~10–20 MB     | No           |
-| Mobile               | ~2–10 MB      | No           |
-| Proxy / LB           | ~1–100 MB     | Sometimes    |
+This document intentionally stops at **problem reproduction and analysis**.
 
-**Important:**
+➡️ **No remediation or optimizations are included at this stage.**
 
-> V8 string limit is the first absolute wall hit in this architecture.
-
-1. There is **no single crash size** – failures depend on:
-
-   * Client type
-   * Memory availability
-   * GC timing
-   * Network speed
-   * Concurrency
-
-2. Increasing memory or client limits only **delays failure**.
-
-3. Failures occur at multiple layers:
-
-   * Client libraries
-   * JavaScript runtime
-   * Node.js heap
-   * Proxies / tooling
-
-4. The system can crash **before sending a response**, making retries impossible.
-
----
-
-## Final Statement (Investigation Phase)
-
-> Aggregating large transaction datasets and Base64-encoded documents into a single JSON response leads to unpredictable behavior, client-specific failures, runtime limits, and server-side crashes. These failures are inherent to the architecture and occur even under ideal local conditions.
-
----
-
-**Note:**
-This README intentionally documents **only the investigation and failures**. No remediation or solution is included at this stage.
+The next phase will propose production‑safe designs and trade‑offs.
