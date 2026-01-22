@@ -4,13 +4,19 @@ import { randomUUID } from 'crypto';
 const router = express.Router();
 
 router.get("/statement",(req,res)=>{
-    const transactionCount = 500000;
+    const count = Number(req.query.count || 10000);
 
-    const transactions = Array.from({ length: transactionCount }, () => ({
-        id: randomUUID(),
-        description: "Sample Transaction",
-    }))
-    res.status(200).json({ transactions });
+    const transactions = Array.from({ length: count }, (_, i) => ({
+        txnId: `TXN_${i}`,
+        amount: Math.floor(Math.random() * 5000),
+        mode: "UPI",
+        timestamp: Date.now() - i * 1000
+    }));
+
+    res.json({
+        total: count,
+        transactions
+    });
 })
 
 export default router;

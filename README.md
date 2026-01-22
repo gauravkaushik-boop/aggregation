@@ -16,8 +16,6 @@ GET /aa/aggregated-response
 
 which fetches data from all three internal APIs and returns a **single aggregated response**.
 
-The purpose of this README is **not to propose solutions**, but to **document all observed failures**, their **root causes**, and **why the system behaves unpredictably under scale**.
-
 ---
 
 ## System Under Test
@@ -56,38 +54,7 @@ Document size and transaction count were progressively increased to observe syst
 
 ## Observed Failures
 
-This section documents **all additional failures observed during extended testing**, including tooling errors, protocol errors, runtime crashes, and heap exhaustion. Each failure is real, reproducible, and captured during experimentation.
-
 ### 1. Postman Failure – Maximum Response Size Reached
-
-**Observed Error:**
-
-```
-Error: Maximum response size reached
-```
-
-**Additional Postman Errors Observed:**
-
-```
-Error: Invalid protocol: post http:
-Could not send request
-```
-
-**When it happens:**
-
-* Very large responses
-* Incorrect or malformed URLs under stress
-* Postman attempting to pre-validate or buffer large payloads
-
-**Why it happens:**
-
-* Postman aggressively buffers responses in memory
-* It performs validation, rendering, and inspection
-* It enforces internal safety limits to avoid UI or system crashes
-
-**Key Insight:**
-
-> Postman is not a streaming client and is unsuitable for validating very large API responses.
 
 **Observed Error:**
 
@@ -139,7 +106,7 @@ Error: maximum response size reached
 
 **Observed Behavior:**
 
-* curl successfully downloads 60–100+ MB responses
+* curl successfully downloads 400–500 MB responses
 
 **Why it behaves differently:**
 
@@ -248,35 +215,6 @@ Scavenge ... allocation failure
 
 > The server crashes **before the response is sent**, making the failure unrecoverable.
 
-**Observed Error:**
-
-```
-FATAL ERROR: Ineffective mark-compacts near heap limit
-Allocation failed - JavaScript heap out of memory
-```
-
-**GC Logs:**
-
-```
-Scavenge ... allocation failure
-```
-
-**When it happens:**
-
-* Large PDF sizes (~300–350 MB)
-* Even without transaction data
-
-**Why it happens:**
-
-* Base64 encoding inflates binary size by ~33%
-* JavaScript strings use UTF-16 (2 bytes per character)
-* JSON serialization creates multiple in-memory copies
-* Garbage collector cannot reclaim memory fast enough
-
-**Key Insight:**
-
-> The server crashes **while constructing the response**, before sending anything to the client.
-
 ---
 
 ## Memory Amplification Analysis
@@ -304,9 +242,7 @@ This exceeds Node.js default heap limits and leads to fatal crashes.
 | Postman            | Fails early (response size / protocol validation) |
 | Axios              | Fails at ~10 MB (default limits)                  |
 | Browser            | Freezes or crashes                                |
-| Mobile apps        | Guaranteed crash (low memory)                     |
 | curl               | Streams successfully                              |
-| Backend-to-backend | Often fails under load                            |
 
 **Conclusion:**
 
@@ -317,9 +253,7 @@ This exceeds Node.js default heap limits and leads to fatal crashes.
 | Postman            | Fails early (response size limit) |
 | Axios              | Fails at ~10 MB (default limits)  |
 | Browser            | Freezes or crashes                |
-| Mobile apps        | Crashes due to low memory         |
 | curl               | Streams successfully              |
-| Backend-to-backend | Often fails under load            |
 
 **Conclusion:**
 

@@ -3,19 +3,15 @@ import express from 'express';
 const router = express.Router();
 
 router.get("/document",(req,res)=>{
-    const sizeMB = 350;
+    const sizeMb = Number(req.query.sizeMb || 50);
 
-    // const data = "A".repeat(sizeMB * 1024 * 1024);
-    // res.status(200).json({ data });
-
-    const buffer = Buffer.alloc(sizeMB * 1024 * 1024, 'A'); 
-    
-    console.log("Document sizes:");
-    console.log("Binary size (MB):", buffer.length / 1024 / 1024);
-    console.log("Base64 size (MB):", Buffer.byteLength(buffer.toString('base64')) / 1024 / 1024);
+    const buffer = Buffer.alloc(sizeMb * 1024 * 1024, "A");
+    const base64 = buffer.toString("base64");
 
     res.json({
-        pdf: buffer.toString('base64')
-    })
+        filename: "statement.pdf",
+        sizeMb,
+        data: base64
+    });
 })
 export default router;
