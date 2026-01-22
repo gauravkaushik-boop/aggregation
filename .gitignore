@@ -49,3 +49,6 @@ uploads/
 
 tmp/
 temp/
+# Large generated test responses
+response.json
+*.json.large
