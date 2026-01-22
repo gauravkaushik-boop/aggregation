@@ -66,7 +66,7 @@ The aggregation endpoint **buffers all internal responses fully in memory** and 
 * High memory usage on client
 
 **Screenshot**
-![Browser Unresponsive](Screenshot from 2026-01-23 01-53-50.png)
+![Browser unresponsive at 100MB](./browser-freeze-100mb.png)
 
 ---
 
@@ -87,7 +87,8 @@ The aggregation endpoint **buffers all internal responses fully in memory** and 
 * Request fails with HTTP 500
 
 **Screenshot**
-![V8 String Limit Error](Screenshot from 2026-01-23 01-54-39.png)
+![V8 string limit error at 400MB](./v8-string-limit-400mb.png)
+
 
 ---
 
@@ -104,7 +105,7 @@ The aggregation endpoint **buffers all internal responses fully in memory** and 
 * React UI shows "Page Unresponsive" dialog
 
 **Screenshot**
-![Page Unresponsive](Screenshot from 2026-01-23 01-51-23.png)
+![Browser unresponsive at 100MB](./browser-unresponsive-100mb.png)
 
 ---
 
@@ -126,7 +127,7 @@ The aggregation endpoint **buffers all internal responses fully in memory** and 
 * Heap usage spikes close to Node.js limit
 
 **Screenshot**
-![Invalid String Length](Screenshot from 2026-01-23 01-57-36.png)
+![Invalid string length at 10M records](./invalid-string-length-10000k.png)
 
 ---
 
