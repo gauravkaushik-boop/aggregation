@@ -202,4 +202,4 @@ Stream document metadata + base64 PDF data
 A stream‑based aggregation approach was implemented using pipeStream to forward data from internal APIs directly to the client without fully buffering responses in memory.
 
 **Screenshot**
-(./image.png)
+![streamed all data](./image.png)
