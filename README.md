@@ -1,55 +1,5 @@
 # Large JSON Aggregation – Failure Reproduction README
 
-## Overview
-
-This repository intentionally demonstrates **failure modes when aggregating very large JSON responses** in a Node.js + Express backend and consuming them from different clients (curl, browser, React UI).
-
-The goal of this phase is **not to solve** the problem, but to:
-
-* reproduce real production‑like issues
-* collect logs and screenshots
-* understand where and why failures occur
-
----
-
-## System Setup
-
-### Backend
-
-* Node.js + Express
-* Three internal APIs:
-
-  * `/internal/statement` – large transaction list
-  * `/internal/analytics` – summary analytics
-  * `/internal/document` – simulated PDF (base64 in JSON)
-* One public API:
-
-  * `/aa/aggregated-response`
-
-The aggregation endpoint **buffers all internal responses fully in memory** and returns a single JSON payload via `res.json()`.
-
-### Frontend
-
-* React (Vite)
-* UI allows changing:
-
-  * statementCount
-  * analyticsMonths
-  * documentSizeMb
-* Displays:
-
-  * raw JSON
-  * embedded PDF preview
-
-### Clients Tested
-
-* curl
-* Browser (Chrome)
-* React UI
-* Postman
-
----
-
 ## Test Parameters & Observed Failures
 
 ### Test Case 1 – Moderate Payload
