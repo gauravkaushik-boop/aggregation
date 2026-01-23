@@ -175,30 +175,31 @@ This demonstrates that **API behavior is highly client‑dependent**.
 
 ---
 
-## Key Findings (No Solutions Yet)
+### Streaming‑Based Aggregation (Reproduction With Partial Mitigation)
 
-* Aggregating large JSON payloads causes **full buffering in memory**
-* Base64‑encoded binary data dramatically increases memory usage
-* JavaScript has a **hard string length limit (~512MB)** enforced by V8
-* Even when memory is available, serialization can fail
-* Browser clients are far less tolerant than curl
+To avoid full buffering and JSON.stringify failures, a stream‑based aggregation approach was implemented.
 
----
+## High‑Level Idea
 
-## Why This Matches Production Issues
+Stream each internal API sequentially into the response
 
-* Failures are **data‑dependent**, not deterministic
-* Behavior varies across clients
-* Errors appear intermittently depending on payload size, GC timing, and client
+Avoid buffering the full payload in memory
 
-This explains why similar issues were observed only under high load or large document scenarios in production‑like environments.
+Observe memory usage before and after each streamed section
 
----
+Still intentionally include large base64 document streaming to reproduce client‑side and transport‑level limits
 
-## Purpose of This README
+## Aggregation Flow
 
-This document intentionally stops at **problem reproduction and analysis**.
+Stream statement JSON directly to the client
 
-➡️ **No remediation or optimizations are included at this stage.**
+Stream analytics JSON
 
-The next phase will propose production‑safe designs and trade‑offs.
+Stream document metadata + base64 PDF data
+
+## Streaming Aggregator Implementation
+
+A stream‑based aggregation approach was implemented using pipeStream to forward data from internal APIs directly to the client without fully buffering responses in memory.
+
+**Screenshot**
+(./image.png)

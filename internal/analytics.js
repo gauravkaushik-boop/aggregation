@@ -1,18 +1,23 @@
-import express  from 'express';
-
+const express = require("express");
 const router = express.Router();
 
-router.get("/analytics",(req,res)=>{
-    const months = Number(req.query.months || 12);
+router.get("/internal/analytics", (req, res) => {
+  const count = Number(req.query.count || 5000);
 
-    res.json({
-        avgTxnAmount: 1200,
-        riskScore: Math.random().toFixed(2),
-        monthlySpend: Array.from({ length: months }, (_, i) => ({
-        month: `2025-${i + 1}`,
-        total: Math.floor(Math.random() * 50000)
-        }))
+  const insights = [];
+
+  for (let i = 0; i < count; i++) {
+    insights.push({
+      category: `category_${i}`,
+      totalSpent: Math.random() * 100000,
+      transactionCount: Math.floor(Math.random() * 500)
     });
-})
+  }
 
-export default router;
+  res.json({
+    userId: "USER123",
+    insights
+  });
+});
+
+module.exports = router;

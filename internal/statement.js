@@ -1,22 +1,27 @@
-import express from 'express';
-import { randomUUID } from 'crypto';
-
+const express = require("express");
 const router = express.Router();
 
-router.get("/statement",(req,res)=>{
-    const count = Number(req.query.count || 10000);
+const PORT = 3000;
 
-    const transactions = Array.from({ length: count }, (_, i) => ({
-        txnId: `TXN_${i}`,
-        amount: Math.floor(Math.random() * 5000),
-        mode: "UPI",
-        timestamp: Date.now() - i * 1000
-    }));
+router.get("/internal/statement", (req, res) => {
+  const count = Number(req.query.count || 1000);
 
-    res.json({
-        total: count,
-        transactions
+  const transactions = [];
+
+  for (let i = 0; i < count; i++) {
+    transactions.push({
+      id: i,
+      amount: Math.floor(Math.random() * 10000),
+      mode: "UPI",
+      merchant: "Test Merchant",
+      timestamp: Date.now(),
     });
-})
+  }
 
-export default router;
+  res.json({
+    accountId: "ACC123",
+    transactions,
+  });
+});
+
+module.exports = router;

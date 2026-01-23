@@ -1,20 +1,19 @@
-import express from 'express';
-import dotenv from 'dotenv';
-import statementAPI from "./internal/statement.js";
-import analyticsAPI from "./internal/analytics.js";
-import documentAPI from "./internal/document.js";
-import { aggregateAAData } from "./internal/aggregate.js";
+const express = require( 'express');
+const dotenv = require( 'dotenv');
+const statementAPI = require( "./internal/statement.js");
+const analyticsAPI = require( "./internal/analytics.js");
+const documentAPI = require( "./internal/document.js");
+const aggregateAAData = require("./internal/aggregate.js");
 
 dotenv.config();
 const app = express();
 
+app.use( statementAPI);
+app.use( analyticsAPI);
+app.use(documentAPI);
+app.use(aggregateAAData);
 
 
-app.use("/internal", statementAPI);
-app.use("/internal", analyticsAPI);
-app.use("/internal", documentAPI);
-
-app.get("/aa/aggregated-response", aggregateAAData);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
