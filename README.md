@@ -153,3 +153,16 @@ A stream‑based aggregation approach was implemented using pipeStream to forwar
 
 **Screenshot**
 ![streamed all data](./image.png)
+
+## Issue with this problem
+
+if header is application/json then client have to buffer whole json and then parse it which basically invalidate our stream logic because size of json is large and we have to stream it but if client buffer it will overload and our UI became unresponsive.
+
+## Final Solution
+
+![Create a download url](./final.png)
+
+For final solution we will provide the document metadata (download url) in the json and streamed it with application/pdf from the internal api which can be handled with iframe on the frontend. application/pdf stream the document as binary and client will directly load it on the disk.
+
+
+![Frontend](./ui.png)

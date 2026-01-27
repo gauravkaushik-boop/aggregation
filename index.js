@@ -3,7 +3,7 @@ const dotenv = require( 'dotenv');
 const statementAPI = require( "./internal/statement.js");
 const analyticsAPI = require( "./internal/analytics.js");
 const documentAPI = require( "./internal/document.js");
-const aggregateAAData = require("./internal/aggregate.js");
+const aggregateAAData = require("./internal/final_aggregator.js");
 
 dotenv.config();
 const app = express();

@@ -7,62 +7,21 @@ export default function App() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-
-  // unsafe response
   const [response, setResponse] = useState(null);
-
-  // streamed response (string)
-  const [streamOutput, setStreamOutput] = useState("");
-
-  /* ---------------- UNSAFE ---------------- */
 
   const fetchAggregated = async () => {
     setLoading(true);
     setError(null);
     setResponse(null);
-    setStreamOutput("");
 
     try {
       const res = await fetch(
-        `/aa/aggregated-response?statementCount=${statementCount}&analyticsMonths=${analyticsMonths}&documentSizeMb=${documentSizeMb}`
+        `/aa/aggregated-response`
       );
 
-      // ❌ full buffering – freezes at scale
       const json = await res.json();
       setResponse(json);
     } catch (err) {
-      console.error(err);
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  /* ---------------- STREAMING (SAFE) ---------------- */
-
-  const fetchAggregatedStream = async () => {
-    setLoading(true);
-    setError(null);
-    setResponse(null);
-    setStreamOutput("");
-
-    try {
-      const res = await fetch(
-        `/aa/aggregated-response-stream?statementCount=${statementCount}&documentSizeMb=${documentSizeMb}`
-      );
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        setStreamOutput((prev) => prev + chunk);
-      }
-    } catch (err) {
-      console.error(err);
       setError(err.message);
     } finally {
       setLoading(false);
@@ -71,114 +30,56 @@ export default function App() {
 
   return (
     <div style={styles.container}>
-      <h1 style={styles.title}>AA Aggregation – Unsafe vs Streaming</h1>
+      <h1 style={styles.title}>AA Aggregation – Final Implementation</h1>
 
       <div style={styles.card}>
         <div style={styles.grid}>
-          <label>
-            Statement Count
-            <input
-              type="number"
-              value={statementCount}
-              onChange={(e) => setStatementCount(e.target.value)}
-            />
-          </label>
-
-          <label>
-            Analytics Months
-            <input
-              type="number"
-              value={analyticsMonths}
-              onChange={(e) => setAnalyticsMonths(e.target.value)}
-            />
-          </label>
-
-          <label>
-            Document Size (MB)
-            <input
-              type="number"
-              value={documentSizeMb}
-              onChange={(e) => setDocumentSizeMb(e.target.value)}
-            />
-          </label>
         </div>
 
-        <div style={{ display: "flex", gap: 12 }}>
-          <button
-            style={{ ...styles.button, background: "#7f1d1d" }}
-            onClick={fetchAggregated}
-          >
-            Fetch (UNSAFE – res.json)
-          </button>
-
-          <button
-            style={{ ...styles.button, background: "#166534" }}
-            onClick={fetchAggregatedStream}
-          >
-            Fetch (STREAMING – SAFE)
-          </button>
-        </div>
+        <button
+          style={{ ...styles.button, background: "#166534" }}
+          onClick={fetchAggregated}
+        >
+          Fetch Aggregated Data
+        </button>
       </div>
 
-      {loading && (
-        <p style={styles.info}>
-          Loading… streaming keeps UI responsive ✅
-        </p>
-      )}
+      {loading && <p style={styles.info}>Loading…</p>}
+      {error && <pre style={styles.error}>{error}</pre>}
 
-      {error && (
-        <pre style={styles.error}>
-          Error: {error}
-        </pre>
-      )}
-
-      {/* ---------- UNSAFE RESPONSE ---------- */}
       {response && (
         <>
           <div style={styles.card}>
-            <h3>Unsafe JSON Response (may freeze)</h3>
+            <h3>Aggregated JSON</h3>
             <pre style={styles.json}>
               {JSON.stringify(response, null, 2)}
             </pre>
           </div>
 
           <div style={styles.card}>
-            <h3>PDF Preview (unsafe)</h3>
+            <h3>PDF Preview (Streamed)</h3>
             <iframe
-              title="PDF"
+              title="PDF Preview"
+              src={`http://localhost:3000${response.document.downloadUrl}`}
               style={styles.iframe}
-              src={`data:application/pdf;base64,${response.document?.data}`}
             />
+
           </div>
         </>
-      )}
-
-      {/* ---------- STREAMED RESPONSE ---------- */}
-      {streamOutput && (
-        <div style={styles.card}>
-          <h3>Streamed JSON Output (SAFE)</h3>
-          <pre style={styles.json}>
-            {streamOutput}
-          </pre>
-        </div>
       )}
     </div>
   );
 }
 
-/* ---------------- styles ---------------- */
-
 const styles = {
   container: {
     padding: 24,
-    fontFamily: "system-ui, sans-serif",
     background: "#0f172a",
     minHeight: "100vh",
     color: "#e5e7eb",
+    fontFamily: "system-ui",
   },
-  title: {
-    marginBottom: 20,
-  },
+  title: { marginBottom: 20 },
   card: {
     background: "#020617",
     padding: 16,
@@ -199,9 +100,7 @@ const styles = {
     borderRadius: 6,
     cursor: "pointer",
   },
-  info: {
-    color: "#93c5fd",
-  },
+  info: { color: "#93c5fd" },
   error: {
     background: "#450a0a",
     color: "#fecaca",
@@ -209,7 +108,7 @@ const styles = {
     borderRadius: 6,
   },
   json: {
-    maxHeight: 400,
+    maxHeight: 300,
     overflow: "auto",
     fontSize: 12,
     background: "#020617",
@@ -218,7 +117,7 @@ const styles = {
   },
   iframe: {
     width: "100%",
-    height: 400,
+    height: 600,
     border: "1px solid #334155",
   },
 };
