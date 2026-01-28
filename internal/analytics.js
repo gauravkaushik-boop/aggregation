@@ -2,22 +2,28 @@ const express = require("express");
 const router = express.Router();
 
 router.get("/internal/analytics", (req, res) => {
-  const count = Number(req.query.count || 5000);
+  try {
+    const count = Number(req.query.count || 5000);
 
-  const insights = [];
+    const insights = [];
 
-  for (let i = 0; i < count; i++) {
-    insights.push({
-      category: `category_${i}`,
-      totalSpent: Math.random() * 100000,
-      transactionCount: Math.floor(Math.random() * 500)
+    for (let i = 0; i < count; i++) {
+      insights.push({
+        category: `category_${i}`,
+        totalSpent: Math.random() * 100000,
+        transactionCount: Math.floor(Math.random() * 500),
+      });
+    }
+
+    res.json({
+      userId: "USER123",
+      insights,
     });
+  } catch (err) {
+    res.captureError(err);
+    console.error("[ANALYTICS] Error:", err.message);
+    res.status(500).json({ error: "Failed to generate analytics data" });
   }
-
-  res.json({
-    userId: "USER123",
-    insights
-  });
 });
 
 module.exports = router;

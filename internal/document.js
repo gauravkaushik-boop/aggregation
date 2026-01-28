@@ -3,19 +3,20 @@ const { Readable } = require("stream");
 const router = express.Router();
 
 router.get("/internal/document", (req, res) => {
-  const mb = Number(req.query.mb || 5);
-  const targetBytes = mb * 1024 * 1024;
+  try {
+    const mb = Number(req.query.mb || 5);
+    const targetBytes = mb * 1024 * 1024;
 
-  console.log("[DOC] Streaming", mb, "MB PDF");
+    console.log("[DOC] Streaming", mb, "MB PDF");
 
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader(
-    "Content-Disposition",
-    'inline; filename="statement.pdf"'
-  );
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader(
+      "Content-Disposition",
+      'inline; filename="statement.pdf"'
+    );
 
-  const pdf = Buffer.from(
-`%PDF-1.4
+    const pdf = Buffer.from(
+      `%PDF-1.4
 1 0 obj
 << /Type /Catalog /Pages 2 0 R >>
 endobj
@@ -48,19 +49,34 @@ startxref
 300
 %%EOF
 `
-  );
+    );
 
-  function* generator() {
-    yield pdf;
-    let remaining = targetBytes - pdf.length;
-    while (remaining > 0) {
-      const size = Math.min(64 * 1024, remaining);
-      yield Buffer.alloc(size);
-      remaining -= size;
+    function* generator() {
+      yield pdf;
+      let remaining = targetBytes - pdf.length;
+      while (remaining > 0) {
+        const size = Math.min(64 * 1024, remaining);
+        yield Buffer.alloc(size);
+        remaining -= size;
+      }
+    }
+
+    const stream = Readable.from(generator());
+    stream.on("error", (err) => {
+      res.captureError(err);
+      console.error("[DOCUMENT_STREAM] Error:", err.message);
+      if (!res.headersSent) {
+        res.status(500).json({ error: "Failed to generate document stream" });
+      }
+    });
+    stream.pipe(res);
+  } catch (err) {
+    res.captureError(err);
+    console.error("[DOCUMENT] Error:", err.message);
+    if (!res.headersSent) {
+      res.status(500).json({ error: "Failed to generate document" });
     }
   }
-
-  Readable.from(generator()).pipe(res);
 });
 
 module.exports = router;
