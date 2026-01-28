@@ -19,18 +19,6 @@ router.get("/aa/aggregated-response", async (req, res) => {
     const statementResult = results[0];
     const analyticsResult = results[1];
 
-    const failedServices = [];
-    if (statementResult.status === "rejected") {
-      failedServices.push(`Statement API: ${statementResult.reason.message}`);
-    }
-    if (analyticsResult.status === "rejected") {
-      failedServices.push(`Analytics API: ${analyticsResult.reason.message}`);
-    }
-
-    if (failedServices.length > 0) {
-      throw new Error(`Downstream services failed: ${failedServices.join(", ")}`);
-    }
-
     res.json({
       statement: statementResult.value.data,
       analytics: analyticsResult.value.data,

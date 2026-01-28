@@ -1,10 +1,6 @@
 import { useState } from "react";
 
 export default function App() {
-  const [statementCount, setStatementCount] = useState(10000);
-  const [analyticsMonths, setAnalyticsMonths] = useState(12);
-  const [documentSizeMb, setDocumentSizeMb] = useState(50);
-
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [response, setResponse] = useState(null);

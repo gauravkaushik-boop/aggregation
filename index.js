@@ -11,7 +11,6 @@ const { requestLogger } = require("./internal/logging_middleware.js");
 dotenv.config();
 const app = express();
 
-// Apply the logging middleware to all routes
 app.use(requestLogger);
 
 app.use( statementAPI);

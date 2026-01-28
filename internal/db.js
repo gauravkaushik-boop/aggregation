@@ -40,7 +40,6 @@ async function initializeDB() {
     connection.release();
   } catch (err) {
     console.error("[DB] Failed to initialize database:", err.message);
-    // process.exit(1);
   }
 }
 
