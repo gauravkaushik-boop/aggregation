@@ -43,36 +43,6 @@ async function initializeDB() {
       )
     `);
 
-    // await connection.query(`
-    //   CREATE TABLE IF NOT EXISTS internal_req_logs(
-    //     id INT AUTO_INCREMENT PRIMARY KEY,
-    //     request_id VARCHAR(36) NOT NULL,
-    //     timestamp DATETIME(3) NOT NULL,
-    //     method VARCHAR(10) NOT NULL,
-    //     url VARCHAR(2048) NOT NULL,
-    //     query_params JSON,
-    //     header_params JSON,
-    //     FOREIGN KEY (request_id) 
-    //     REFERENCES api_logs(request_id)
-    //     ON DELETE CASCADE
-    //   )
-    // `);
-
-    // await connection.query(`
-    //   CREATE TABLE IF NOT EXISTS document_req_logs(
-    //     id INT AUTO_INCREMENT PRIMARY KEY,
-    //     request_id VARCHAR(36) NOT NULL,
-    //     timestamp DATETIME(3) NOT NULL,
-    //     method VARCHAR(10) NOT NULL,
-    //     url VARCHAR(2048) NOT NULL,
-    //     query_params JSON,
-    //     header_params JSON,
-    //     FOREIGN KEY (request_id) 
-    //     REFERENCES api_logs(request_id)
-    //     ON DELETE CASCADE
-    //   )
-    // `);
-
     await connection.query(`
       CREATE TABLE IF NOT EXISTS res_logs(
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -91,41 +61,6 @@ async function initializeDB() {
         INDEX (log_source)
       )
     `);
-
-    // await connection.query(`
-    //   CREATE TABLE IF NOT EXISTS internal_res_logs(
-    //     id INT AUTO_INCREMENT PRIMARY KEY,
-    //     request_id VARCHAR(36) NOT NULL,
-    //     timestamp DATETIME(3) NOT NULL,
-    //     status_code INT,
-    //     status VARCHAR(50),
-    //     response_time_ms INT,
-    //     response_size_bytes INT,
-    //     error_message TEXT,
-    //     payload JSON,
-    //     FOREIGN KEY (request_id) 
-    //     REFERENCES api_logs(request_id)
-    //     ON DELETE CASCADE
-    //   )
-    // `);
-
-    // await connection.query(`
-    //   CREATE TABLE IF NOT EXISTS document_res_logs(
-    //     id INT AUTO_INCREMENT PRIMARY KEY,
-    //     request_id VARCHAR(36) NOT NULL,
-    //     timestamp DATETIME(3) NOT NULL,
-    //     status_code INT,
-    //     status VARCHAR(50),
-    //     response_time_ms INT,
-    //     response_size_bytes INT,
-    //     error_message TEXT,
-    //     payload JSON,
-    //     FOREIGN KEY (request_id) 
-    //     REFERENCES api_logs(request_id)
-    //     ON DELETE CASCADE
-    //   )
-    // `);
-
 
     console.log("[DB] 'req_logs' table is ready");
     connection.release();

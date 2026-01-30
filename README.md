@@ -166,3 +166,26 @@ For final solution we will provide the document metadata (download url) in the j
 
 
 ![Frontend](./ui.png)
+
+## MySQL database (to store api_logs)
+
+Designed a schema which has three tables (api_logs, req_logs, res_logs)
+
+api_logs table will act as a parent table which provide reference to both the table. It can be act as summary table also which will store the summary of request and responses.
+
+req_logs table will store all logs of request like url, method, header, etc.
+
+res_logs table will store all the response payload and error that get created while responding of the requests.
+
+![schema](./dbDesign.png)
+
+Logs of request
+
+![logs](./req_logs.png)
+
+Logs of responses
+
+![logs](./res_logs.png)
+
+
+
