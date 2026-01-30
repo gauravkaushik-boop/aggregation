@@ -1,17 +1,14 @@
 const express = require( 'express');
 const dotenv = require( 'dotenv');
-const statementAPI = require( "./internal/statement.js");
-const analyticsAPI = require( "./internal/analytics.js");
-const documentAPI = require( "./internal/document.js");
-const aggregateAAData = require("./internal/final_aggregator.js");
-const { initializeDB } = require("./internal/db.js");
+const statementAPI = require( "./routes/statement.js");
+const analyticsAPI = require( "./routes/analytics.js");
+const documentAPI = require( "./routes/document.js");
+const aggregateAAData = require("./routes/aggregator.js");
+const { initializeDB } = require("./utils/db.js");
 
-const { requestLogger } = require("./internal/logging_middleware.js");
 
 dotenv.config();
 const app = express();
-
-app.use(requestLogger);
 
 app.use( statementAPI);
 app.use( analyticsAPI);
@@ -19,7 +16,6 @@ app.use(documentAPI);
 app.use(aggregateAAData);
 
 const PORT = process.env.PORT || 3000;
-
 function startServer() {
   initializeDB();
   app.listen(PORT, () => {
